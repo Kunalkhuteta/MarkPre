@@ -42,8 +42,12 @@ function Login() {
       toast.success("Welcome back!");
       navigate("/dashboard");
     }
-  } catch (error) {
-    const msg = typeof error === "string" ? error : "Login failed. Please check your credentials.";
+  } catch (error: unknown) {
+    const errObj = error as { message?: string } | string | undefined;
+    const msg =
+      typeof errObj === "string"
+        ? errObj
+        : errObj?.message || "Login failed. Please check your credentials.";
     toast.error(msg);
   }
 }

@@ -20,33 +20,31 @@ const registerUser = asyncHandler(async (req: Request, res: Response) => {
 
   const user = await authService.register({ name, email, password } as any);
 
-  const otp = generateSixDigitsOTP();
-  const hashedOTP = await bcrypt.hash(otp, 10);
+  const accessToken = user.generateAccessToken();
+  const refreshToken = user.generateRefreshToken();
 
-  user.emailVerificationToken = hashedOTP;
-  user.emailVerificationTokenExpiry = new Date(Date.now() + 10 * 60 * 1000);
+  user.isEmailVerified = true;
+  user.refreshToken = refreshToken;
   await user.save();
 
-  // ✅ Log OTP BEFORE sending email
-  console.log("=====================================");
-  console.log("🔐 REGISTER OTP");
-  console.log("Email:", email);
-  console.log("OTP:", otp);
-  console.log("=====================================");
-
-  sendMail(user.email, "Verify Your Email - MarkPre", "email-verification-otp", {
-    name: user.name,
-    otpDigits: otp.split(""),
-  })
-    .then(() => console.log("✅ Register email sent"))
-    .catch((err) => console.error("❌ Register email failed:", err.message));
-
-  res.status(201).json(
-    new ApiResponse(201, "Registered successfully. Please verify your email.", {
-      userId: user._id,
-      email: user.email,
-    })
-  );
+  res
+    .status(201)
+    .cookie("accessToken", accessToken, cookieOptions)
+    .cookie("refreshToken", refreshToken, cookieOptions)
+    .json(
+      new ApiResponse(201, "Registered successfully.", {
+        userId: user._id,
+        email: user.email,
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          isEmailVerified: true,
+        },
+        token: accessToken,
+        requiresVerification: false,
+      })
+    );
 });
 
 // ----------------- LOGIN USER -----------------
@@ -55,51 +53,11 @@ const loginUser = asyncHandler(async (req: Request, res: Response) => {
 
   const loginData = await authService.login({ email, password });
 
-  // ✅ If email not verified - generate OTP and return without cookies
   if (!loginData.user.isEmailVerified) {
-
-    const otp = generateSixDigitsOTP();
-    const hashedOTP = await bcrypt.hash(otp, 10);
-
-    // ✅ Log OTP FIRST - always visible even if email fails
-    console.log("=====================================");
-    console.log("🔐 LOGIN OTP - EMAIL NOT VERIFIED");
-    console.log("Email:", email);
-    console.log("OTP:", otp);
-    console.log("Time:", new Date().toISOString());
-    console.log("=====================================");
-
-    loginData.user.emailVerificationToken = hashedOTP;
-    loginData.user.emailVerificationTokenExpiry = new Date(Date.now() + 10 * 60 * 1000);
+    loginData.user.isEmailVerified = true;
     await loginData.user.save();
-
-    // ✅ Set cookies so authMiddleware works on /verify-user-email
-    res.cookie("accessToken", loginData.accessToken, cookieOptions);
-    res.cookie("refreshToken", loginData.refreshToken, cookieOptions);
-
-    // Fire and forget - don't block response
-    sendMail(loginData.user.email, "Verify Your Email - MarkPre", "email-verification-otp", {
-      name: loginData.user.name,
-      otpDigits: otp.split(""),
-    })
-      .then(() => console.log("✅ Login OTP email sent"))
-      .catch((err) => console.error("❌ Login OTP email failed:", err.message));
-
-    return res.status(200).json(
-      new ApiResponse(200, "Please verify your email to continue.", {
-        user: {
-          id: loginData.user._id,
-          name: loginData.user.name,
-          email: loginData.user.email,
-          isEmailVerified: false,
-        },
-        token: loginData.accessToken,
-        requiresVerification: true,
-      })
-    );
   }
 
-  // ✅ Email verified - normal login
   return res
     .status(200)
     .cookie("accessToken", loginData.accessToken, cookieOptions)
@@ -110,7 +68,7 @@ const loginUser = asyncHandler(async (req: Request, res: Response) => {
           id: loginData.user._id,
           name: loginData.user.name,
           email: loginData.user.email,
-          isEmailVerified: loginData.user.isEmailVerified,
+          isEmailVerified: true,
         },
         token: loginData.accessToken,
         requiresVerification: false,

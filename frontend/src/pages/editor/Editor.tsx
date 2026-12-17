@@ -133,13 +133,13 @@ function Editor() {
         await api.put(`/presentations/update-presentation/${currentId}`, {
           title: currentTitle,
           content: currentMarkdown,
-          theme: currentTheme,
+          theme: currentTheme || undefined,
         });
       } else {
         const res = await api.post("/presentations/create-new-presentation", {
           title: currentTitle,
           content: currentMarkdown,
-          theme: currentTheme,
+          theme: currentTheme || undefined,
         });
         navigate(`/editor/${res.data.data._id}`, { replace: true });
       }

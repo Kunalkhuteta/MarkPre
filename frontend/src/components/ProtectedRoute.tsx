@@ -4,7 +4,7 @@ import type { RootState } from "../app/store";
 import { Loader2 } from "lucide-react";
 
 export default function ProtectedRoute() {
-  const { isLoggedIn, isEmailVerified, requiresVerification, loading } = useSelector(
+  const { isLoggedIn, loading } = useSelector(
     (state: RootState) => state.auth
   );
 
@@ -19,17 +19,8 @@ export default function ProtectedRoute() {
     );
   }
 
-  // ✅ In verification flow - let them through to /verify-email
-  if (requiresVerification) {
-    return <Navigate to="/verify-email" replace />;
-  }
-
   if (!isLoggedIn) {
     return <Navigate to="/login" replace />;
-  }
-
-  if (!isEmailVerified) {
-    return <Navigate to="/verify-email" replace />;
   }
 
   return <Outlet />;

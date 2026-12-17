@@ -15,10 +15,13 @@ import type { RegisterFormValues } from "@/schemas/auth.schema";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "@/lib/apiClient";
 import { toast } from "sonner";
+import { useAppDispatch } from "@/app/hooks";
+import { checkAuthStatus } from "@/features/auth/authThunk";
 import { UserPlus, Sparkles, Zap, Palette, FileDown } from "lucide-react";
 
 function Register() {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
@@ -31,11 +34,12 @@ function Register() {
   async function onSubmit(values: RegisterFormValues) {
     try {
       await api.post("/auth/register", values);
-      toast.success("Registration successful! Please check your email to verify your account.");
-      navigate("/login");
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    } catch (error) {
-      toast.error("Registration failed. Please try again.");
+      await dispatch(checkAuthStatus());
+      toast.success("Account created! Welcome to MarkPre.");
+      navigate("/dashboard");
+    } catch (error: unknown) {
+      const errObj = error as { response?: { data?: { message?: string } } };
+      toast.error(errObj?.response?.data?.message || "Registration failed. Please try again.");
     }
   }
 

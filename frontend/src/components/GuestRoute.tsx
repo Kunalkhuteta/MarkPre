@@ -4,7 +4,7 @@ import type { RootState } from "../app/store";
 import { Loader2 } from "lucide-react";
 
 export default function GuestRoute() {
-  const { isLoggedIn, isEmailVerified, requiresVerification, loading } = useSelector(
+  const { isLoggedIn, loading } = useSelector(
     (state: RootState) => state.auth
   );
 
@@ -19,9 +19,7 @@ export default function GuestRoute() {
     );
   }
 
-  if (requiresVerification) return <Navigate to="/verify-email" replace />;
-  if (isLoggedIn && !isEmailVerified) return <Navigate to="/verify-email" replace />;
-  if (isLoggedIn && isEmailVerified) return <Navigate to="/dashboard" replace />;
+  if (isLoggedIn) return <Navigate to="/dashboard" replace />;
 
   return <Outlet />;
 }
