@@ -26,7 +26,7 @@ marked.use(
       }
       return hljs.highlightAuto(code).value;
     },
-  }),
+  }) as any,
 );
 
 marked.use({ breaks: true, gfm: true });
