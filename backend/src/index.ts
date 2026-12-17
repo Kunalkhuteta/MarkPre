@@ -33,12 +33,18 @@ if (process.env.FRONTEND_URL) {
 
 console.log('🌐 Allowed CORS Origins:', allowedOrigins);
 
-app.use(cors({
+const isAllowedOrigin = (origin: string) => {
+  if (allowedOrigins.includes(origin)) return true;
+  if (/^https:\/\/mark[a-z0-9-]*\.vercel\.app$/.test(origin)) return true;
+  return false;
+};
+
+const corsOptions: cors.CorsOptions = {
   origin: function (origin, callback) {
     // Allow no-origin requests (Postman, mobile apps, etc.)
     if (!origin) return callback(null, true);
 
-    if (allowedOrigins.includes(origin)) {
+    if (isAllowedOrigin(origin)) {
       callback(null, true);
     } else {
       console.log('❌ CORS blocked:', origin);
@@ -50,10 +56,12 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
   exposedHeaders: ['Set-Cookie'],
   optionsSuccessStatus: 204,
-}));
+};
+
+app.use(cors(corsOptions));
 
 // ✅ Handle preflight requests
-app.options('*', cors());
+app.options('*', cors(corsOptions));
 
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" },
